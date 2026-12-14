@@ -52,7 +52,7 @@ function unlockIsis(){
   S.isis=true;setIsis();save();render();fx('🐾',6);fx('✨',6);
   say('maomao','…D’où sort ce chat ? Il s’appelle Isis, apparemment. Et il ne compte pas partir.',6500);
 }
-function tapI(){say('','<b>Isis</b> — '+pick(['*Griffe le fauteuil*','*ronronne*','Miaou Miaou Miaou.','*s’étire et te regarde de haut*','*Saute pour essayer éteindre l'ordi*']));fx('🐾',2)}
+function tapI(){say('','<b>Isis</b> — '+pick(['*Griffe le fauteuil*','*ronronne*','Miaou Miaou Miaou.','*s’étire et te regarde de haut*','*Saute pour essayer d’éteindre l’ordi*']));fx('🐾',2)}
 function checkPage(){
   if(S.lien<SECRET_LIEN||S.page||S.dead)return;
   if(isOpen()||busy||sleeping){cpT=setTimeout(checkPage,3000);return}
