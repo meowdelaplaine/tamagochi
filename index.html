@@ -18,23 +18,12 @@
   <div id="scene">
     <svg id="bg" viewBox="0 0 360 320" preserveAspectRatio="xMidYMid slice">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient></defs>
-      <rect width="360" height="320" fill="url(#sky)"/>
-      <g class="st" fill="#fff"><circle cx="40" cy="30" r="1.5"/><circle cx="110" cy="52" r="1.2"/><circle cx="190" cy="24" r="1.6"/><circle cx="240" cy="70" r="1.2"/><circle cx="320" cy="34" r="1.4"/><circle cx="150" cy="86" r="1"/><circle cx="60" cy="90" r="1.1"/></g>
-      <circle class="orb" cx="180" cy="84" r="24"/>
-      <path d="M50 214 Q100 204 130 182 Q160 160 180 132 Q200 160 230 182 Q260 204 310 214 Z" fill="#3a1f2c"/>
-      <rect x="88" y="214" width="184" height="40" fill="#2a1620"/>
-      <path d="M30 150 Q60 150 90 130" stroke="#2a1620" stroke-width="0" fill="none"/>
-      <rect x="0" y="246" width="360" height="74" fill="#4a2b1f"/>
-      <g stroke="#3a2016" stroke-width="2"><path d="M0 266H360M0 288H360M0 310H360"/><path d="M60 246V266M200 246V266M120 266V288M280 266V288M40 288V310M220 288V310"/></g>
-      <rect x="14" y="60" width="22" height="200" fill="#8f2b2f"/><rect x="324" y="60" width="22" height="200" fill="#8f2b2f"/>
-      <rect x="10" y="54" width="30" height="10" fill="#e6bd5a"/><rect x="320" y="54" width="30" height="10" fill="#e6bd5a"/>
-      <rect x="10" y="244" width="30" height="8" fill="#e6bd5a"/><rect x="320" y="244" width="30" height="8" fill="#e6bd5a"/>
-      <g class="sw"><line x1="76" y1="0" x2="76" y2="46" stroke="#e6bd5a" stroke-width="2"/><circle class="glow" cx="76" cy="66" r="36" fill="#ffb84a"/><ellipse cx="76" cy="66" rx="16" ry="20" fill="#c8353b"/><rect x="68" y="44" width="16" height="5" fill="#e6bd5a"/><rect x="68" y="84" width="16" height="5" fill="#e6bd5a"/></g>
-      <g class="sw" style="animation-delay:-1.4s"><line x1="284" y1="0" x2="284" y2="46" stroke="#e6bd5a" stroke-width="2"/><circle class="glow" cx="284" cy="66" r="36" fill="#ffb84a"/><ellipse cx="284" cy="66" rx="16" ry="20" fill="#c8353b"/><rect x="276" y="44" width="16" height="5" fill="#e6bd5a"/><rect x="276" y="84" width="16" height="5" fill="#e6bd5a"/></g>
+      <g id="bgart"></g>
     </svg>
     <div class="dim"></div>
     <div id="jinshi" class="off" data-a="tapJ"></div>
     <div id="maomao" data-a="tapM"></div>
+    <div id="isis" class="off" data-a="tapI"></div>
     <div id="fx"></div>
     <div id="bubble"></div>
   </div>
@@ -52,7 +41,7 @@
     <button class="act" data-a="garden"><span>🌱</span>Jardin</button>
     <button class="act" data-a="kitchen"><span>🍳</span>Cuisine</button>
     <button class="act" data-a="shop"><span>🏮</span>Boutique</button>
-    <button class="act" data-a="wardrobe"><span>👘</span>Tenues</button>
+    <button class="act" data-a="wardrobe"><span>👘</span>Tenues/Décors</button>
     <button class="act" data-a="heal"><span>💊</span>Soigner</button>
   </nav>
 </div>
