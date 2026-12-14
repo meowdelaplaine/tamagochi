@@ -11,13 +11,13 @@
 const GIFT_DATE=new Date(2026,11,24,18,0,0).getTime();
 
 // Ta lettre : écris entre les deux accents graves ` `. Les retours à la ligne sont conservés tels quels.
-const LETTER_TEXT=`Joyeux Noël,
+const LETTER_TEXT=`Joyeux Noël, Mathilde!
 
-Écris ici ta lettre.
-Tu peux faire plusieurs paragraphes,
-des phrases courtes ou longues.
+Je te souhaite de joyeuses fêtes et que ce cadeau avec Gaël te plaira!
+J'ai passé une super année avec vous et je nous souhaite que ça dure longtemps.
+Même si de temps en temps la distance est rude, je t'aime très fort!!
 
-— Ton prénom`;
+— MauMau <3`;
 // ⚠️ Dans la lettre, n'utilise ni le caractère ` (accent grave) ni la suite ${
 // Tout le reste est permis : accents, apostrophes, guillemets, emojis.
 /* ============================ FIN DU BLOC LETTRE ============================ */
@@ -52,7 +52,7 @@ function unlockIsis(){
   S.isis=true;setIsis();save();render();fx('🐾',6);fx('✨',6);
   say('maomao','…D’où sort ce chat ? Il s’appelle Isis, apparemment. Et il ne compte pas partir.',6500);
 }
-function tapI(){say('','<b>Isis</b> — '+pick(['Mrrrrp.','*ronronne*','Miaou.','*s’étire et te regarde de haut*','Prrrt ?']));fx('🐾',2)}
+function tapI(){say('','<b>Isis</b> — '+pick(['*Griffe le fauteuil*','*ronronne*','Miaou Miaou Miaou.','*s’étire et te regarde de haut*','*Saute pour essayer éteindre l'ordi*']));fx('🐾',2)}
 function checkPage(){
   if(S.lien<SECRET_LIEN||S.page||S.dead)return;
   if(isOpen()||busy||sleeping){cpT=setTimeout(checkPage,3000);return}
