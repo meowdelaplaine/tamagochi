@@ -718,32 +718,7 @@ document.addEventListener('click',e=>{
   const b=t.closest('[data-a]');if(!b||b.disabled)return;if(RESET_ACT.includes(b.dataset.a))seqReset();const f=H[b.dataset.a];if(f)f(b.dataset.arg,b.dataset.b);
 });
 
-/* =====================================================================
-   ⚠️ TEMP_ISIS — BOUTON TEMPORAIRE POUR VOIR ISIS — À SUPPRIMER
-   Supprime tout ce bloc (de cette ligne jusqu'à « FIN TEMP_ISIS »).
-   Il ne débloque rien : c'est un simple aperçu, rien n'est sauvegardé.
-   ===================================================================== */
-var TEMP_ISIS={on:false,pose:'sit'};
-(function(){
-  const b=document.createElement('button');
-  b.type='button';b.textContent='🐾 TEST Isis';
-  b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;background:#e08a2e;color:#1a0f12;font-weight:700;border:2px dashed #fff;border-radius:99px;padding:8px 12px;font-size:.8rem';
-  const modes=[
-    {on:false,pose:'sit',t:'🐾 TEST Isis'},
-    {on:true,pose:'sit',t:'🐾 Isis assise (suivant ▸)'},
-    {on:true,pose:'sleep',t:'🐾 Isis endormie (suivant ▸)'}
-  ];
-  let i=0;
-  b.addEventListener('click',function(e){
-    e.stopPropagation();
-    i=(i+1)%modes.length;
-    TEMP_ISIS.on=modes[i].on;TEMP_ISIS.pose=modes[i].pose;
-    b.textContent=modes[i].t;
-    render();
-  });
-  document.body.appendChild(b);
-})();
-/* ===== FIN TEMP_ISIS ===== */
+
 
 /* ---------- DÉMARRAGE ---------- */
 function tick(){advance();if(isOpen())refreshView();else maybeEvent();save();render()}
