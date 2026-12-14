@@ -2,6 +2,26 @@
 /* =====================================================================
    LES CARNETS DE MAOMAO — tamagotchi roguelike
    ===================================================================== */
+
+/* =====================================================================
+   ✍️ LA LETTRE DE NOËL — C'EST ICI QUE TU ÉCRIS (modifie seulement ce bloc)
+   ===================================================================== */
+// Le cadeau apparaît le 24/12/2026 à 18h00 (heure du téléphone) et reste à vie, sans limite de temps.
+// Mois : 0 = janvier ... 11 = décembre. Format : (année, mois, jour, heure, minute, seconde)
+const GIFT_DATE=new Date(2026,11,24,18,0,0).getTime();
+
+// Ta lettre : écris entre les deux accents graves ` `. Les retours à la ligne sont conservés tels quels.
+const LETTER_TEXT=`Joyeux Noël,
+
+Écris ici ta lettre.
+Tu peux faire plusieurs paragraphes,
+des phrases courtes ou longues.
+
+— Ton prénom`;
+// ⚠️ Dans la lettre, n'utilise ni le caractère ` (accent grave) ni la suite ${
+// Tout le reste est permis : accents, apostrophes, guillemets, emojis.
+/* ============================ FIN DU BLOC LETTRE ============================ */
+
 const HOUR=36e5, KEY='maomao:save:v1';
 const $=s=>document.querySelector(s);
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
@@ -17,7 +37,7 @@ const fmtT=ms=>{const m=Math.max(1,Math.ceil(ms/6e4));return m>=60?Math.floor(m/
 const SECRET_LIEN=80;                      // niveau (lien) à atteindre pour recevoir la « page arrachée »
 const SEQ_ISIS='G,G,G,W,W,S';              // 3× jardin, 2× tenues, 1× dormir (ouvrir puis fermer), puis toucher Maomao
 const ISIS_KEY='maomao:isis:v1';           // Isis est mémorisée à part : elle survit même à « Tout effacer »
-const RESET_ACT=['openFeed','wash','openPlay','kitchen','shop','heal','tapJ','settings'];   // ces actions cassent la séquence
+const RESET_ACT=['openFeed','wash','openPlay','kitchen','shop','heal','tapJ','tapG','letter','settings'];   // ces actions cassent la séquence
 const NOEL_END=new Date(2027,11,31,23,59,59).getTime();   // dernier jour pour acheter les objets de Noël
 const PAGE_TEXT='Là où tout commence, sur le seuil du jeu des pistes :<br>salue trois fois, montre ton accès deux fois,<br>puis compte tes étoiles une fois.<br>Alors, quelqu’un traversera les pistes.';
 
@@ -41,6 +61,44 @@ function checkPage(){
 function showPage(){
   openModal('📜 Page arrachée',`<p style="font-style:italic;line-height:1.8;text-align:center">${PAGE_TEXT}</p><p class="hint center">Un morceau de page, arraché d’un vieux carnet…</p><button class="btn gold big" data-a="closeM">Refermer le carnet</button>`);
 }
+
+/* ---------- CADEAU DE NOËL : paquet dans la scène + lettre ---------- */
+let giftEl=null,giftForce=false,giftAnn=false;
+const giftReady=()=>!S.letter&&(now()>=GIFT_DATE||giftForce);   // visible dès GIFT_DATE, jusqu'à ce qu'on l'ouvre (pas de limite de temps)
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function giftSVG(){
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="50" cy="92" rx="36" ry="5" fill="rgba(0,0,0,.28)"/>
+<rect x="16" y="50" width="68" height="40" rx="4" fill="#b52d35"/>
+<rect x="10" y="38" width="80" height="16" rx="4" fill="#d9414a"/>
+<rect x="43" y="38" width="14" height="52" fill="#f0c75e"/>
+<path d="M50 36C40 14 20 20 29 33C34 39 44 38 50 36Z" fill="#f0c75e" stroke="#c99a2e" stroke-width="2"/>
+<path d="M50 36C60 14 80 20 71 33C66 39 56 38 50 36Z" fill="#f0c75e" stroke="#c99a2e" stroke-width="2"/>
+<circle cx="50" cy="36" r="6" fill="#f0c75e" stroke="#c99a2e" stroke-width="2"/>
+${star(14,24,8,'#fff')}${star(88,44,6,'#f0c75e')}${star(80,12,5,'#fff')}</svg>`;
+}
+function buildGift(){
+  const st=document.createElement('style');
+  st.textContent='#gift{position:absolute;left:1%;bottom:3%;width:15%;cursor:pointer;z-index:2}'+
+    '#gift.hidden{display:none}'+
+    '.letter{background:#f6ead0;color:#2a1a1e;border:1px solid #d9c49a;border-radius:10px;padding:18px 16px;font-family:Georgia,serif;font-size:.98rem;line-height:1.75;white-space:pre-line;box-shadow:0 6px 18px rgba(0,0,0,.45);animation:letterIn .9s ease-out both}'+
+    '.env{font-size:2.6rem;text-align:center;margin-bottom:6px;animation:letterIn .6s ease-out both}'+
+    '@keyframes letterIn{0%{opacity:0;transform:translateY(60px) rotate(-3deg) scale(.85)}60%{opacity:1;transform:translateY(-6px) rotate(1deg) scale(1.02)}100%{opacity:1;transform:none}}';
+  (document.head||document.body).appendChild(st);
+  giftEl=document.createElement('div');giftEl.id='gift';giftEl.className='hidden';giftEl.title='Un cadeau';giftEl.dataset.a='tapG';
+  $('#scene').appendChild(giftEl);
+}
+function tapG(){
+  if(!giftReady())return;
+  fx('🎁',5);fx('✨',6);
+  const first=!S.letter;
+  S.letter=1;save();render();       // le paquet disparaît de la scène ; la lettre est ensuite relisible dans ⚙️
+  showLetter(first);
+}
+function showLetter(first){
+  openModal('💌 Une lettre pour toi',`<div class="env">💌</div><div class="letter">${esc(LETTER_TEXT)}</div><button class="btn gold big" style="margin-top:12px" data-a="closeLetter" data-arg="${first?1:''}">Refermer la lettre</button>`);
+}
+function closeLetter(first){closeModal();if(first)say('maomao','…Je ne l’ai pas lue. Enfin… pas en entier. Garde-la précieusement.',6000)}
 
 /* ---------- ISIS : chat écaille de tortue (dessiné en SVG) ---------- */
 function isisSVG(p){
@@ -228,9 +286,12 @@ const JL={
 const SYM=[['Fièvre persistante','chrys'],['Grande fatigue','ginseng'],['Insomnie agitée','jujube'],['Teint très pâle','lingzhi'],['Mal de ventre','radis']];
 
 /* ---------- ÉTAT & SAUVEGARDE ---------- */
+/* RÈGLE D'OR : pour ajouter une nouvelle donnée plus tard, ajoute-la ICI avec une valeur par défaut.
+   Ne change JAMAIS KEY ni v:1, et ne supprime ni ne renomme un champ existant : les anciennes sauvegardes
+   (et les codes de sauvegarde) continuent alors de fonctionner et reçoivent la valeur par défaut. */
 function fresh(){const t=now();return{v:1,gen:1,tokens:10,born:t,last:t,sat:75,hyg:75,ene:75,cur:75,lien:0,sick:null,dead:null,zeroH:0,
   inv:{},dishes:{},remedy:0,seeds:{radis:3,jujube:1},plots:[{},{},{},{}],owned:['servante'],outfit:'servante',
-  best:{lien:0,days:0},jGift:0,lastEvent:t,memorial:null,intro:0,bg:'pavillon',bgs:['pavillon'],isis:hasIsis(),page:0}}
+  best:{lien:0,days:0},jGift:0,lastEvent:t,memorial:null,intro:0,bg:'pavillon',bgs:['pavillon'],isis:hasIsis(),page:0,letter:0}}
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)return Object.assign(fresh(),j)}catch(e){}return fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let S=load();
@@ -370,6 +431,7 @@ const BARS=[['sat','🍚','Satiété'],['hyg','🛁','Propreté'],['ene','🌙',
 function buildUI(){
   $('#stats').innerHTML=BARS.map(b=>`<div class="bar" id="b_${b[0]}">${b[1]} ${b[2]}<i><b></b></i></div>`).join('');
   $('#lienbox').innerHTML='<div class="bar" id="b_lien">❤ Lien <span class="r" id="rank"></span><i><b></b></i><div id="lhint" style="margin-top:3px"></div></div>';
+  buildGift();
 }
 function render(){
   const m=mood(),hr=new Date().getHours(),sc=$('#scene');
@@ -384,6 +446,12 @@ function render(){
   const isisOn=S.isis||!!tmp;
   const is=$('#isis');is.className=isisOn?'':'off';
   setHTML(is,isisOn?'<div class="cat">'+isisSVG(tmp?tmp.pose:(sleeping||hr<6||hr>=22?'sleep':'sit'))+'</div>':'');
+  if(giftEl){
+    const gr=giftReady();
+    giftEl.className=gr?'':'hidden';
+    setHTML(giftEl,gr?'<div class="bob">'+giftSVG()+'</div>':'');
+    if(gr&&!giftAnn&&!isOpen()){giftAnn=true;say('maomao','…Un paquet est arrivé devant la porte. Il y a ton nom dessus.',6500);fx('🎁',4)}
+  }
   if(S.lien>=SECRET_LIEN&&!S.page&&!S.dead){clearTimeout(cpT);cpT=setTimeout(checkPage,1200)}
   $('#tokens').textContent='🪙 '+S.tokens;
   $('#sub').textContent='Génération '+S.gen+(S.best.days?' · record '+S.best.days+' j':'');
@@ -623,7 +691,7 @@ function showHelp(){
 }
 function saveCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
 function showSettings(){
-  openModal('Réglages',`<button class="btn big" data-a="help" style="margin-bottom:8px">📖 Règles du jeu</button>${S.page?'<button class="btn big" data-a="page" style="margin-bottom:8px">📜 Page arrachée</button>':''}${DEBUG?'<button class="btn big" data-a="dbg" style="margin-bottom:8px">🔧 Test : lien au niveau secret</button>':''}
+  openModal('Réglages',`<button class="btn big" data-a="help" style="margin-bottom:8px">📖 Règles du jeu</button>${S.page?'<button class="btn big" data-a="page" style="margin-bottom:8px">📜 Page arrachée</button>':''}${S.letter?'<button class="btn big" data-a="letter" style="margin-bottom:8px">💌 Lettre de Noël</button>':''}${DEBUG?'<button class="btn big" data-a="dbg" style="margin-bottom:8px">🔧 Test : lien au niveau secret</button><button class="btn big" data-a="dbgGift" style="margin-bottom:8px">🔧 Test : faire apparaître le cadeau</button><button class="btn big" data-a="dbgGiftReset" style="margin-bottom:8px">🔧 Remettre le cadeau à zéro</button>':''}
 <h3>Sauvegarde</h3><p class="hint">La partie est enregistrée dans ce navigateur. Utilise toujours le même navigateur pour scanner le tag. Pour changer de téléphone, copie ce code :</p>
 <textarea id="code" readonly>${saveCode()}</textarea><button class="btn" data-a="copy">Copier</button>
 <p class="hint" style="margin-top:10px">Importer un code :</p><textarea id="imp" placeholder="Colle ton code ici"></textarea><button class="btn" data-a="imp">Importer</button>
@@ -635,7 +703,11 @@ function tt(h){const d=+h*HOUR;['last','born','jGift','lastEvent'].forEach(k=>{S
 /* ---------- ACTIONS DES BOUTONS ---------- */
 const H={
   openFeed:showFeed,wash,sleep,openPlay:showPlay,garden:showGarden,kitchen:showKitchen,shop:showShop,wardrobe:showWardrobe,heal,
-  settings:showSettings,help:showHelp,tapM,tapJ,tapI,page:showPage,buyBg,useBg,dbg(){S.lien=Math.max(S.lien,SECRET_LIEN);save();closeModal();render()},feed,plant,sow,water,harvest,cook,buySeed,buyPlot,buyRemedy,buyOut,wear,
+  settings:showSettings,help:showHelp,tapM,tapJ,tapI,tapG,letter(){showLetter(false)},closeLetter,page:showPage,buyBg,useBg,
+  dbg(){S.lien=Math.max(S.lien,SECRET_LIEN);save();closeModal();render()},
+  dbgGift(){giftForce=true;giftAnn=false;closeModal();render()},
+  dbgGiftReset(){giftForce=false;giftAnn=false;S.letter=0;save();closeModal();render()},
+  feed,plant,sow,water,harvest,cook,buySeed,buyPlot,buyRemedy,buyOut,wear,
   startMem,startCatch,startQuiz,flip,ans,evc,tt,rebirth,memorial,closeM:closeModal,
   copy(){const c=$('#code');c.select();try{navigator.clipboard.writeText(c.value);toast('Code copié !')}catch(e){document.execCommand('copy');toast('Code copié !')}},
   imp(){try{const j=JSON.parse(decodeURIComponent(escape(atob($('#imp').value.trim()))));if(!j||j.v!==1)throw 0;S=Object.assign(fresh(),j);save();closeModal();render();toast('Sauvegarde importée !')}catch(e){toast('Code invalide')}},
@@ -677,10 +749,12 @@ var TEMP_ISIS={on:false,pose:'sit'};
 function tick(){advance();if(isOpen())refreshView();else maybeEvent();save();render()}
 function boot(){
   buildUI();
+  giftAnn=giftReady();   // si le paquet est déjà là au lancement, il est signalé par la bulle d'accueil ci-dessous
   const away=(now()-S.last)/HOUR;
   advance();save();render();
   if(S.dead){memorial();return}
   if(!S.intro){S.intro=1;save();showHelp()}
+  else if(giftReady())say('maomao','…Un paquet est arrivé devant la porte. Il y a ton nom dessus.',6500);
   else if(S.sick&&away>=24)say('maomao','…Tu as mis trop de temps. Je me sens vraiment mal. Un remède, vite.',6000);
   else if(away>=8)say('maomao','Te voilà enfin. J’ai failli parler aux plantes.',5000);
   else say('maomao',pick(['…Oh. C’est toi.','Bienvenue au pavillon.','Je suis en plein travail. Mais bon.']));
