@@ -13,6 +13,184 @@ const add=(o,k,n=1)=>{o[k]=(o[k]||0)+n};
 const DEBUG=/[?&]debug=1/.test(location.search);
 const fmtT=ms=>{const m=Math.max(1,Math.ceil(ms/6e4));return m>=60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+' min'};
 
+/* ===================== SECRETS, DÉCORS & ISIS (bloc ajouté) ===================== */
+const SECRET_LIEN=80;                      // niveau (lien) à atteindre pour recevoir la « page arrachée »
+const SEQ_ISIS='G,G,G,W,W,S';              // 3× jardin, 2× tenues, 1× dormir (ouvrir puis fermer), puis toucher Maomao
+const ISIS_KEY='maomao:isis:v1';           // Isis est mémorisée à part : elle survit même à « Tout effacer »
+const RESET_ACT=['openFeed','wash','openPlay','kitchen','shop','heal','tapJ','settings'];   // ces actions cassent la séquence
+const NOEL_END=new Date(2027,11,31,23,59,59).getTime();   // dernier jour pour acheter les objets de Noël
+const PAGE_TEXT='Là où tout commence, sur le seuil du jeu des pistes :<br>salue trois fois, montre ton accès deux fois,<br>puis compte tes étoiles une fois.<br>Alors, quelqu’un traversera les pistes.';
+
+const hasIsis=()=>{try{return localStorage.getItem(ISIS_KEY)==='1'}catch(e){return false}};
+const setIsis=()=>{try{localStorage.setItem(ISIS_KEY,'1')}catch(e){}};
+let seq=[],cpT=null;
+const seqPush=k=>{seq.push(k);if(seq.length>6)seq.shift()};
+const seqReset=()=>{seq=[]};
+function seqClose(){if(!isOpen())return;if(curView===showGarden)seqPush('G');else if(curView===showWardrobe)seqPush('W')}
+function trySecret(){const ok=!S.dead&&!S.isis&&seq.join()===SEQ_ISIS;seqReset();if(ok){unlockIsis();return true}return false}
+function unlockIsis(){
+  S.isis=true;setIsis();save();render();fx('🐾',6);fx('✨',6);
+  say('maomao','…D’où sort ce chat ? Il s’appelle Isis, apparemment. Et il ne compte pas partir.',6500);
+}
+function tapI(){say('','<b>Isis</b> — '+pick(['Mrrrrp.','*ronronne*','Miaou.','*s’étire et te regarde de haut*','Prrrt ?']));fx('🐾',2)}
+function checkPage(){
+  if(S.lien<SECRET_LIEN||S.page||S.dead)return;
+  if(isOpen()||busy||sleeping){cpT=setTimeout(checkPage,3000);return}
+  S.page=true;save();showPage();
+}
+function showPage(){
+  openModal('📜 Page arrachée',`<p style="font-style:italic;line-height:1.8;text-align:center">${PAGE_TEXT}</p><p class="hint center">Un morceau de page, arraché d’un vieux carnet…</p><button class="btn gold big" data-a="closeM">Refermer le carnet</button>`);
+}
+
+/* ---------- ISIS : chat écaille de tortue (dessiné en SVG) ---------- */
+function isisSVG(p){
+  const K='#2a2322',K2='#3a3130',O='#e08a2e',B='#a35a22',E='#f0c040',N='#e59aa0';
+  const st=(d,w,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const eye=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="4.4" ry="5" fill="${E}"/><ellipse cx="${x}" cy="${y}" rx="1.5" ry="4.2" fill="#111"/><circle cx="${x-1.6}" cy="${y-2}" r="1.1" fill="#fff"/>`;
+  const sh='<ellipse cx="50" cy="93" rx="30" ry="4" fill="rgba(0,0,0,.25)"/>';
+  let b='';
+  if(p==='sleep'){
+    b=sh+
+    `<ellipse cx="52" cy="76" rx="35" ry="17" fill="${K}"/>`+
+    `<ellipse cx="64" cy="70" rx="13" ry="8" fill="${O}" transform="rotate(-15 64 70)"/><ellipse cx="42" cy="82" rx="11" ry="6" fill="${B}"/><ellipse cx="78" cy="80" rx="6" ry="5" fill="${O}"/>`+
+    st('M84 82Q72 93 40 91Q26 89 24 82',9,K)+st('M40 91Q26 89 24 82',6,O)+
+    `<circle cx="31" cy="72" r="14" fill="${K}"/>`+
+    `<path d="M19 64L18 48L30 57Z" fill="${K}"/><path d="M42 62L45 48L33 57Z" fill="${O}"/>`+
+    `<path d="M32 62Q42 60 44 70Q42 80 34 80Z" fill="${O}"/>`+
+    st('M23 71Q26.5 74.500 30 71',1.8,'#111')+st('M33 71Q36.5 74.500 40 71',1.8,'#111')+
+    `<path d="M29.500 76L33.500 76L31.500 78.500Z" fill="${N}"/>`;
+  }else if(p==='run1'||p==='run2'){
+    const A=p==='run1';
+    const legs=A?
+      st('M28 66Q16 74 10 86',7,K2)+st('M60 66Q74 72 84 80',7,K2)+st('M34 68Q26 80 24 90',7,K)+st('M54 68Q66 80 74 88',7,K):
+      st('M28 66Q30 80 36 90',7,K2)+st('M64 64Q70 76 76 84',7,K2)+st('M34 68Q42 78 46 88',7,K)+st('M58 66Q56 80 60 90',7,K);
+    b='<ellipse cx="46" cy="93" rx="32" ry="3.500" fill="rgba(0,0,0,.22)"/>'+
+    st('M18 54Q2 50 6 28',6.500,K)+st('M6 28Q5 36 8 41',5,O)+
+    legs+
+    `<ellipse cx="44" cy="58" rx="27" ry="13" fill="${K}"/>`+
+    `<ellipse cx="40" cy="52" rx="10" ry="6" fill="${O}"/><ellipse cx="57" cy="62" rx="8" ry="5" fill="${B}"/><ellipse cx="29" cy="61" rx="6" ry="4" fill="${O}"/>`+
+    `<circle cx="76" cy="45" r="12" fill="${K}"/>`+
+    `<path d="M67 38L67 24L77 33Z" fill="${K}"/><path d="M79 34L87 23L89 38Z" fill="${O}"/>`+
+    `<path d="M80 45Q91 40 90 51Q86 57 78 55Z" fill="${O}"/>`+
+    `<ellipse cx="82" cy="42" rx="2.800" ry="3.200" fill="${E}"/><ellipse cx="82.500" cy="42" rx=".9" ry="2.700" fill="#111"/>`+
+    `<circle cx="89.500" cy="47" r="1.600" fill="${N}"/>`+
+    st('M86 50L96 52M86 52L95 56',.8,'#fff');
+  }else{
+    b=sh+
+    st('M66 90Q92 94 90 68Q89 58 80 60',8,K)+st('M90 68Q89 58 80 60',5.500,O)+
+    `<path d="M26 93Q22 62 50 54Q78 62 74 93Z" fill="${K}"/>`+
+    `<ellipse cx="36" cy="75" rx="7" ry="11" fill="${O}" transform="rotate(-8 36 75)"/><ellipse cx="62" cy="68" rx="6" ry="8" fill="${B}"/><ellipse cx="60" cy="85" rx="7" ry="6" fill="${O}"/>`+
+    `<path d="M38 93V76Q38 71 42.500 71Q47 71 47 76V93Z" fill="${K2}"/><path d="M53 93V76Q53 71 57.500 71Q62 71 62 76V93Z" fill="${K2}"/>`+
+    `<ellipse cx="42.500" cy="92.500" rx="6.500" ry="3.500" fill="${K}"/><ellipse cx="57.500" cy="92.500" rx="6.500" ry="3.500" fill="${K}"/>`+
+    `<ellipse cx="50" cy="38" rx="20" ry="17" fill="${K}"/>`+
+    `<path d="M32 30L33 9L47 22Z" fill="${K}"/><path d="M68 30L67 9L53 22Z" fill="${O}"/>`+
+    `<path d="M35 25L35.500 14L43 22Z" fill="${N}"/><path d="M65 25L64.500 14L57 22Z" fill="${N}"/>`+
+    `<path d="M52 21Q66 21 69 33Q69 43 58 48Q53 40 52 21Z" fill="${O}"/><path d="M36 28Q41 24 45 27Q42 33 36 33Z" fill="${B}"/>`+
+    eye(41,38)+eye(59,38)+
+    `<path d="M47 44.500L53 44.500L50 48Z" fill="${N}"/>`+
+    st('M50 48Q47.500 52 44.500 50.500',1.2,'#111')+st('M50 48Q52.500 52 55.500 50.500',1.2,'#111')+
+    `<path d="M36 46L24 44M36 49L24 51M64 46L76 44M64 49L76 51" stroke="#fff" stroke-opacity=".55" stroke-width=".9" fill="none"/>`;
+  }
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+}
+
+/* ---------- DÉCORS (SVG) ---------- */
+const BGINFO={
+  pavillon:{n:'Pavillon impérial',p:0},
+  bambou:{n:'Forêt de bambous',p:40},
+  pivoines:{n:'Jardin des pivoines',p:60},
+  lotus:{n:'Étang aux lotus',p:80},
+  apo:{n:'Apothicairerie',p:100},
+  noel:{n:'Pavillon sous la neige',p:100,until:NOEL_END}
+};
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const SKY='<rect width="360" height="320" fill="url(#sky)"/><g class="st" fill="#fff"><circle cx="40" cy="30" r="1.5"/><circle cx="110" cy="52" r="1.2"/><circle cx="190" cy="24" r="1.6"/><circle cx="240" cy="70" r="1.2"/><circle cx="320" cy="34" r="1.4"/><circle cx="150" cy="86" r="1"/><circle cx="60" cy="90" r="1.1"/></g>';
+const bloom=(x,y,c,r=6)=>rep(5,i=>{const a=i*1.2566;return `<circle cx="${(x+Math.cos(a)*r).toFixed(1)}" cy="${(y+Math.sin(a)*r).toFixed(1)}" r="${(r*.8).toFixed(1)}" fill="${c}"/>`})+`<circle cx="${x}" cy="${y}" r="${(r*.45).toFixed(1)}" fill="#f0c75e"/>`;
+const flakes=(n,col,o)=>rep(n,i=>`<circle class="fl" cx="${(i*47+13)%350+5}" cy="-8" r="${(1.6+(i%3)*.7).toFixed(1)}" fill="${col}" opacity="${o}" style="animation-duration:${6+(i*7)%5}s;animation-delay:-${((i*13)%60)/10}s"/>`);
+const bamboo=(x,w)=>`<rect x="${x}" y="-4" width="${w}" height="264" fill="#5aa05a"/><rect x="${x+w*.62}" y="-4" width="${(w*.22).toFixed(1)}" height="264" fill="#86cd78" opacity=".55"/>`+rep(6,i=>`<rect x="${x-1}" y="${26+i*44+(x%7)}" width="${w+2}" height="3.5" fill="#2f6b3a"/>`)+rep(3,i=>{const y=40+i*80+(x%11),s=i%2?-1:1,ex=s>0?x+w:x;return `<path d="M${ex} ${y}q${22*s} -16 ${44*s} -6q${-20*s} 14 ${-44*s} 6z" fill="#7cc46a"/><path d="M${ex} ${y+16}q${16*s} -12 ${32*s} -2q${-14*s} 12 ${-32*s} 2z" fill="#5fae58"/>`});
+const lantern=(x,snow)=>`<g class="sw"><line x1="${x}" y1="0" x2="${x}" y2="46" stroke="#e6bd5a" stroke-width="2"/><circle class="glow" cx="${x}" cy="66" r="36" fill="#ffb84a"/><ellipse cx="${x}" cy="66" rx="16" ry="20" fill="#c8353b"/><rect x="${x-8}" y="44" width="16" height="5" fill="#e6bd5a"/><rect x="${x-8}" y="84" width="16" height="5" fill="#e6bd5a"/>${snow?`<ellipse cx="${x}" cy="44" rx="14" ry="5.5" fill="#fff"/>`:''}</g>`;
+const BGS={
+pavillon:SKY+`<circle class="orb" cx="180" cy="84" r="24"/>
+<path d="M50 214 Q100 204 130 182 Q160 160 180 132 Q200 160 230 182 Q260 204 310 214 Z" fill="#3a1f2c"/>
+<rect x="88" y="214" width="184" height="40" fill="#2a1620"/>
+<rect x="0" y="246" width="360" height="74" fill="#4a2b1f"/>
+<g stroke="#3a2016" stroke-width="2"><path d="M0 266H360M0 288H360M0 310H360"/><path d="M60 246V266M200 246V266M120 266V288M280 266V288M40 288V310M220 288V310"/></g>
+<rect x="14" y="60" width="22" height="200" fill="#8f2b2f"/><rect x="324" y="60" width="22" height="200" fill="#8f2b2f"/>
+<rect x="10" y="54" width="30" height="10" fill="#e6bd5a"/><rect x="320" y="54" width="30" height="10" fill="#e6bd5a"/>
+<rect x="10" y="244" width="30" height="8" fill="#e6bd5a"/><rect x="320" y="244" width="30" height="8" fill="#e6bd5a"/>
+<g class="sw"><line x1="76" y1="0" x2="76" y2="46" stroke="#e6bd5a" stroke-width="2"/><circle class="glow" cx="76" cy="66" r="36" fill="#ffb84a"/><ellipse cx="76" cy="66" rx="16" ry="20" fill="#c8353b"/><rect x="68" y="44" width="16" height="5" fill="#e6bd5a"/><rect x="68" y="84" width="16" height="5" fill="#e6bd5a"/></g>
+<g class="sw" style="animation-delay:-1.4s"><line x1="284" y1="0" x2="284" y2="46" stroke="#e6bd5a" stroke-width="2"/><circle class="glow" cx="284" cy="66" r="36" fill="#ffb84a"/><ellipse cx="284" cy="66" rx="16" ry="20" fill="#c8353b"/><rect x="276" y="44" width="16" height="5" fill="#e6bd5a"/><rect x="276" y="84" width="16" height="5" fill="#e6bd5a"/></g>`,
+
+bambou:SKY+`<circle class="orb" cx="250" cy="66" r="22"/>
+<path d="M0 196Q50 150 110 186T230 174T360 190V262H0Z" fill="#7a6a8e" opacity=".45"/>
+<path d="M0 216Q70 178 140 210T290 200T360 212V262H0Z" fill="#4f7468" opacity=".8"/>
+<rect y="246" width="360" height="74" fill="#2e4a38"/>
+<path d="M0 246Q90 238 180 246T360 244V258H0Z" fill="#3f6a49"/>
+<g fill="#7b7564">${rep(5,i=>`<ellipse cx="${46+i*66}" cy="${288+(i%2)*14}" rx="24" ry="7"/>`)}</g>
+${bamboo(16,12)}${bamboo(46,10)}${bamboo(76,13)}${bamboo(296,12)}${bamboo(322,10)}${bamboo(344,13)}`,
+
+pivoines:SKY+`<circle class="orb" cx="270" cy="62" r="22"/>
+<path d="M0 204Q70 162 150 198T300 188T360 198V252H0Z" fill="#a9cc92" opacity=".65"/>
+<path d="M0 224Q90 194 180 220T360 214V252H0Z" fill="#76b36e"/>
+<path d="M58 252Q62 196 54 150" stroke="#5a3a2a" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M304 252Q300 196 308 140" stroke="#5a3a2a" stroke-width="12" fill="none" stroke-linecap="round"/>
+<g fill="#f7b6c8"><circle cx="54" cy="124" r="32"/><circle cx="26" cy="148" r="26"/><circle cx="84" cy="146" r="26"/><circle cx="310" cy="112" r="32"/><circle cx="336" cy="140" r="26"/><circle cx="280" cy="138" r="26"/></g>
+<g fill="#f08fb0" opacity=".8"><circle cx="46" cy="118" r="14"/><circle cx="74" cy="148" r="12"/><circle cx="20" cy="144" r="11"/><circle cx="318" cy="106" r="14"/><circle cx="290" cy="140" r="12"/><circle cx="338" cy="138" r="11"/></g>
+<rect y="246" width="360" height="74" fill="#5aa05a"/>
+<path d="M0 246Q90 238 180 246T360 244V258H0Z" fill="#74bb6c"/>
+<g fill="#cfc7b8">${rep(5,i=>`<ellipse cx="${46+i*66}" cy="${296+(i%2)*10}" rx="20" ry="6"/>`)}</g>
+${bloom(30,262,'#e8507a',7)}${bloom(86,282,'#fff',6)}${bloom(142,260,'#f48fb1',7)}${bloom(210,276,'#e8507a',6)}${bloom(262,262,'#fff',7)}${bloom(318,284,'#f48fb1',7)}${bloom(344,258,'#e8507a',6)}${bloom(120,306,'#f48fb1',6)}${bloom(236,308,'#fff',6)}${bloom(20,304,'#fff',6)}
+${flakes(9,'#ffc6d8',.9)}`,
+
+lotus:SKY+`<circle class="orb" cx="96" cy="62" r="22"/>
+<path d="M0 206Q40 152 84 202T176 196T266 188T360 200V236H0Z" fill="#3d5a52" opacity=".75"/>
+<rect y="198" width="360" height="66" fill="#2f7d86"/><rect y="198" width="360" height="22" fill="#5ab0b2" opacity=".5"/>
+<g fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5">${rep(6,i=>`<ellipse cx="${30+i*60}" cy="${222+(i%3)*14}" rx="${18+(i%2)*8}" ry="3"/>`)}</g>
+<path d="M0 226Q66 164 132 226" fill="none" stroke="#8f2b2f" stroke-width="9"/><path d="M0 212Q66 152 132 212" fill="none" stroke="#e6bd5a" stroke-width="2.5"/>
+<g stroke="#e6bd5a" stroke-width="2">${rep(6,i=>`<path d="M${i*22+6} ${[214,198,184,184,198,214][i]}V${[222,210,200,200,210,222][i]}"/>`)}</g>
+<g fill="#3f9a5a">${[[230,226],[290,244],[166,240],[326,224],[70,248]].map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="18" ry="6.5"/>`).join('')}</g>
+<g fill="#2f7a48">${[[230,226],[290,244],[166,240],[326,224],[70,248]].map(p=>`<path d="M${p[0]} ${p[1]}L${p[0]+17} ${p[1]-2}L${p[0]+14} ${p[1]+3}Z"/>`).join('')}</g>
+${[[236,216],[294,234],[172,230]].map(p=>rep(5,i=>`<ellipse cx="${p[0]+(i-2)*5}" cy="${p[1]-5-(2-Math.abs(i-2))*2}" rx="4.5" ry="9" fill="${i%2?'#f6a6c0':'#ffc9dc'}" transform="rotate(${(i-2)*24} ${p[0]+(i-2)*5} ${p[1]})"/>`)+`<circle cx="${p[0]}" cy="${p[1]-2}" r="3.5" fill="#f0c75e"/>`).join('')}
+<rect y="252" width="360" height="68" fill="#6a4a30"/>
+<g stroke="#4a3220" stroke-width="2"><path d="M0 270H360M0 290H360M0 309H360"/><path d="M50 252V270M170 252V270M290 252V270M110 270V290M230 270V290M350 270V290M30 290V309M160 290V309M270 290V309"/></g>
+<rect y="248" width="360" height="6" fill="#8a6342"/>`,
+
+apo:`<rect width="360" height="320" fill="#5b3b2b"/>
+<g stroke="#4a2f22" stroke-width="2">${rep(8,i=>`<path d="M${i*46+10} 22V246"/>`)}</g>
+<rect y="0" width="360" height="24" fill="#34200f"/>
+<rect x="128" y="44" width="104" height="100" rx="4" fill="url(#sky)"/>
+<path d="M180 44V144M128 94H232" stroke="#34200f" stroke-width="4"/><rect x="128" y="44" width="104" height="100" rx="4" fill="none" stroke="#34200f" stroke-width="7"/>
+<rect x="116" y="146" width="128" height="7" fill="#34200f"/>
+${[[124,'#c8353b'],[148,'#e6bd5a'],[172,'#4fb08f'],[196,'#a56ad0'],[220,'#e8e0c8']].map(j=>`<rect x="${j[0]}" y="124" width="16" height="22" rx="4" fill="${j[1]}" opacity=".95"/><rect x="${j[0]+2}" y="119" width="12" height="6" rx="2" fill="#34200f"/>`).join('')}
+${[14,250].map(x=>`<rect x="${x}" y="40" width="96" height="206" fill="#7a4a2e" stroke="#34200f" stroke-width="3"/>`+rep(4,c=>rep(6,r=>`<rect x="${x+6+c*22}" y="${46+r*33}" width="20" height="29" rx="2" fill="#96603a" stroke="#34200f" stroke-width="1.5"/><circle cx="${x+16+c*22}" cy="${64+r*33}" r="2.2" fill="#e6bd5a"/><rect x="${x+11+c*22}" y="${51+r*33}" width="10" height="6" fill="#f1e2bd"/>`))).join('')}
+<path d="M118 28Q180 44 242 28" fill="none" stroke="#c9a468" stroke-width="2"/>
+${rep(6,i=>{const t=(i+.5)/6,x=118+124*t,y=28+16*4*t*(1-t)*.5+0;return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}V${(y+14+(i%2)*8).toFixed(1)}" stroke="#c9a468" stroke-width="1.5"/><ellipse cx="${x.toFixed(1)}" cy="${(y+22+(i%2)*8).toFixed(1)}" rx="5" ry="9" fill="${['#5f9a4d','#a8924a','#7aa85a','#8a6a3a','#5f9a4d','#a8924a'][i]}"/>`})}
+<rect x="0" y="246" width="360" height="74" fill="#4a2b1f"/>
+<g stroke="#34200f" stroke-width="2"><path d="M0 268H360M0 292H360"/><path d="M60 246V268M200 246V268M300 246V268M120 268V292M250 268V292M40 292V320M180 292V320M320 292V320"/></g>`,
+
+noel:SKY+`<circle class="orb" cx="140" cy="52" r="20"/>
+<path d="M0 198L58 142L104 184L176 122L250 186L308 150L360 192V250H0Z" fill="#b9c6de" opacity=".8"/>
+<path d="M176 122L156 142L168 138L180 150L192 138L206 146Z M58 142L44 156L56 152L66 158L76 150Z M308 150L294 164L306 160L316 166L326 158Z" fill="#fff"/>
+<path d="M50 214 Q100 204 130 182 Q160 160 180 132 Q200 160 230 182 Q260 204 310 214 Z" fill="#3a1f2c"/>
+<path d="M82 207Q110 196 136 178Q160 156 180 126Q200 156 224 178Q250 196 278 207Q250 202 226 188Q202 170 180 142Q158 170 134 188Q110 202 82 207Z" fill="#f4f8ff"/>
+<rect x="88" y="214" width="184" height="40" fill="#2a1620"/><rect x="150" y="224" width="60" height="22" rx="2" fill="#ffcf6b" opacity=".9"/><path d="M180 224V246M150 235H210" stroke="#2a1620" stroke-width="2"/>
+<rect x="0" y="246" width="360" height="74" fill="#eaf1fc"/>
+<path d="M0 262Q90 250 180 262T360 258V320H0Z" fill="#d6e2f5"/><path d="M0 296Q100 286 200 298T360 292V320H0Z" fill="#c4d4ee"/>
+<rect x="14" y="60" width="22" height="200" fill="#8f2b2f"/><rect x="324" y="60" width="22" height="200" fill="#8f2b2f"/>
+<rect x="10" y="54" width="30" height="10" fill="#e6bd5a"/><rect x="320" y="54" width="30" height="10" fill="#e6bd5a"/>
+<ellipse cx="25" cy="52" rx="19" ry="6" fill="#fff"/><ellipse cx="335" cy="52" rx="19" ry="6" fill="#fff"/>
+${lantern(76,1)}${lantern(284,1)}
+<path d="M36 70Q108 118 180 72Q252 118 324 70" fill="none" stroke="#2f6b4a" stroke-width="3.5"/>
+${[[36,70,108,118,180,72],[180,72,252,118,324,70]].map((q,s)=>rep(5,i=>{const t=(i+.5)/5,a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t;return `<circle class="tw" cx="${(a*q[0]+b*q[2]+c*q[4]).toFixed(1)}" cy="${(a*q[1]+b*q[3]+c*q[5]+4).toFixed(1)}" r="4" fill="${['#ff5a5a','#ffd54a','#5ab0ff','#7dff7d','#ff9ad5'][(i+s*2)%5]}" style="animation-delay:-${(i*.37+s*.5).toFixed(2)}s"/>`})).join('')}
+<rect x="293" y="238" width="14" height="14" fill="#5a3a2a"/>
+<path d="M300 94L272 144H328Z" fill="#2f6b4a"/><path d="M300 118L266 188H334Z" fill="#2a6244"/><path d="M300 160L258 244H342Z" fill="#245a3e"/>
+<path d="M300 94L286 120L294 116L300 124L306 116L314 120Z M300 118L282 156L290 152L300 160L310 152L318 156Z M300 160L272 214L282 208L292 218L300 210L310 218L318 208L328 214Z" fill="#fff" opacity=".92"/>
+${star2(300,90,9,'#ffd54a')}
+${[[290,138,'#e0505a'],[312,150,'#ffd54a'],[282,176,'#5ab0ff'],[318,186,'#e0505a'],[300,172,'#ffd54a'],[274,222,'#e0505a'],[300,230,'#5ab0ff'],[326,224,'#ffd54a'],[292,206,'#ffd54a'],[312,208,'#5ab0ff']].map(b=>`<circle cx="${b[0]}" cy="${b[1]}" r="4.5" fill="${b[2]}"/><circle cx="${b[0]-1.4}" cy="${b[1]-1.6}" r="1.3" fill="#fff" opacity=".8"/>`).join('')}
+<g>${[[262,262],[96,276],[196,300]].map(p=>`<rect x="${p[0]}" y="${p[1]}" width="24" height="18" fill="#c8353b"/><path d="M${p[0]+12} ${p[1]}V${p[1]+18}M${p[0]} ${p[1]+9}H${p[0]+24}" stroke="#ffd54a" stroke-width="3"/>`).join('')}</g>
+${flakes(16,'#fff','.95')}`
+};
+function star2(cx,cy,r,f){let d='';for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.42:r;d+=(i?'L':'M')+(cx+Math.cos(a)*rr).toFixed(1)+' '+(cy+Math.sin(a)*rr).toFixed(1)}return `<path d="${d}Z" fill="${f}"/>`}
+
 /* ---------- DONNÉES ---------- */
 const ING={radis:['Radis blanc','🥕'],jujube:['Jujubes','🍒'],chrys:['Chrysanthème','🌼'],ginseng:['Ginseng','🌿'],lingzhi:['Lingzhi','🍄'],aconit:['Aconit (poison)','☠️']};
 const SEEDS={radis:{p:4,h:2,y:[2,3]},jujube:{p:6,h:4,y:[2,3]},chrys:{p:8,h:5,y:[2,2]},aconit:{p:12,h:10,y:[1,2]},lingzhi:{p:15,h:8,y:[1,2]},ginseng:{p:20,h:12,y:[1,2]}};
@@ -31,7 +209,8 @@ const OUT={
   gouteuse:{n:'Tenue de goûteuse',p:60,robe:'#54406e',trim:'#b79be0',acc:'skull'},
   banquet:{n:'Robe du banquet',p:90,robe:'#b4313c',trim:'#f0c75e',acc:'flower'},
   lotus:{n:'Robe lotus',p:130,robe:'#e8a3b8',trim:'#fff4f0',acc:'lotus'},
-  jade:{n:'Robe de jade impériale',p:200,robe:'#2d8c78',trim:'#f0c75e',acc:'crown'}
+  jade:{n:'Robe de jade impériale',p:200,robe:'#2d8c78',trim:'#f0c75e',acc:'crown'},
+  noel:{n:'Robe de Noël',p:110,robe:'#c0282f',trim:'#ffffff',acc:'santa',until:NOEL_END}
 };
 const RANKS=[[0,'Servante du Palais Intérieur'],[20,'Aide de l’apothicaire'],[40,'Goûteuse de confiance'],[60,'Apothicaire du Pavillon de Jade'],[80,'Conseillère de l’ombre'],[100,'Légende du Palais']];
 const ML={
@@ -51,7 +230,7 @@ const SYM=[['Fièvre persistante','chrys'],['Grande fatigue','ginseng'],['Insomn
 /* ---------- ÉTAT & SAUVEGARDE ---------- */
 function fresh(){const t=now();return{v:1,gen:1,tokens:10,born:t,last:t,sat:75,hyg:75,ene:75,cur:75,lien:0,sick:null,dead:null,zeroH:0,
   inv:{},dishes:{},remedy:0,seeds:{radis:3,jujube:1},plots:[{},{},{},{}],owned:['servante'],outfit:'servante',
-  best:{lien:0,days:0},jGift:0,lastEvent:t,memorial:null,intro:0}}
+  best:{lien:0,days:0},jGift:0,lastEvent:t,memorial:null,intro:0,bg:'pavillon',bgs:['pavillon'],isis:hasIsis(),page:0}}
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)return Object.assign(fresh(),j)}catch(e){}return fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let S=load();
@@ -115,6 +294,7 @@ function maomaoSVG(m,oid,pin){
     case'lotus':acc=flower(148,44,'#ffc2d4',8)+flower(158,56,'#fff',5);break;
     case'skull':acc=`<g transform="translate(148 46)"><circle r="9" fill="#f4f0e6"/><rect x="-5" y="4" width="10" height="7" rx="2" fill="#f4f0e6"/><circle cx="-3.4" cy="-1" r="2.4" fill="${D}"/><circle cx="3.4" cy="-1" r="2.4" fill="${D}"/></g>`;break;
     case'crown':acc=`<path d="M72 56L80 36L92 52L100 30L108 52L120 36L128 56Z" fill="#f0c75e" stroke="#b98a2a" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="42" r="3" fill="#e0505a"/><circle cx="84" cy="48" r="2.2" fill="#4fb08f"/><circle cx="116" cy="48" r="2.2" fill="#4fb08f"/>`;break;
+    case'santa':acc=`<rect x="54" y="38" width="92" height="17" rx="8.5" fill="#fff"/><path d="M62 42Q64 10 104 8Q140 8 156 42Z" fill="#c9262e"/><path d="M120 10Q158 6 170 44" stroke="#c9262e" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="170" cy="50" r="8" fill="#fff"/>`;break;
   }
   const hairpin=pin?`<path d="M30 36L66 68" stroke="#f0c75e" stroke-width="3.2" stroke-linecap="round"/><circle cx="30" cy="36" r="5.5" fill="#f0c75e"/><path d="M30 42Q25 54 29 64" stroke="#f0c75e" stroke-width="1.6" fill="none"/><circle cx="29" cy="67" r="3.6" fill="#e0505a"/>`:'';
   const fr=[72,79,86,114,121,128].map((x,i)=>`<circle cx="${x}" cy="${[118,121,118,118,121,118][i]}" r="1.7"/>`).join('')+'<circle cx="96" cy="113" r="1.3"/><circle cx="104" cy="113" r="1.3"/>';
@@ -198,6 +378,13 @@ function render(){
   const jt=S.lien>=100?'love':S.lien>=60?'sparkle':'smirk';
   $('#jinshi').className=S.lien>=30?'':S.lien>=15?'shade':'off';
   setHTML($('#jinshi'),S.lien>=15?'<div class="bob">'+jinshiSVG(jt)+'</div>':'');
+  setHTML($('#bgart'),BGS[S.bg]||BGS.pavillon);
+  if(S.isis&&!hasIsis())setIsis();
+  const tmp=(typeof TEMP_ISIS!=='undefined'&&TEMP_ISIS.on)?TEMP_ISIS:null;   // TEMP_ISIS : aperçu temporaire (peut rester, inoffensif)
+  const isisOn=S.isis||!!tmp;
+  const is=$('#isis');is.className=isisOn?'':'off';
+  setHTML(is,isisOn?'<div class="cat">'+isisSVG(tmp?tmp.pose:(sleeping||hr<6||hr>=22?'sleep':'sit'))+'</div>':'');
+  if(S.lien>=SECRET_LIEN&&!S.page&&!S.dead){clearTimeout(cpT);cpT=setTimeout(checkPage,1200)}
   $('#tokens').textContent='🪙 '+S.tokens;
   $('#sub').textContent='Génération '+S.gen+(S.best.days?' · record '+S.best.days+' j':'');
   BARS.forEach(b=>{const e=$('#b_'+b[0]);e.classList.toggle('low',S[b[0]]<25);e.querySelector('b').style.width=Math.round(S[b[0]])+'%'});
@@ -224,7 +411,7 @@ const can=()=>!(S.dead||busy||sleeping);
 /* ---------- FENÊTRES ---------- */
 function clearMG(){if(MG){clearInterval(MG.iv);clearInterval(MG.tk)}}
 function openModal(title,html,view){clearMG();curView=view||null;$('#mbody').innerHTML='<h2>'+title+'</h2>'+html;$('#modal').classList.remove('hidden')}
-function closeModal(){clearMG();MG=null;curView=null;$('#modal').classList.add('hidden')}
+function closeModal(){seqClose();clearMG();MG=null;curView=null;$('#modal').classList.add('hidden')}
 const isOpen=()=>!$('#modal').classList.contains('hidden');
 function refreshView(){if(curView&&isOpen()){const sh=document.querySelector('.sheet'),y=sh.scrollTop;curView();sh.scrollTop=y}}
 const have=n=>Object.entries(n).every(([k,v])=>(S.inv[k]||0)>=v);
@@ -258,7 +445,7 @@ function wash(){
   setTimeout(()=>{busy=false;gain({hyg:50,lien:1});say('maomao','…Je pouvais me laver toute seule.');after()},2200);
 }
 function sleep(){
-  if(!can())return;if(S.ene>=85){say('maomao','Pas fatiguée. Les carnets m’attendent.');return}
+  if(!can())return;seqPush('S');if(S.ene>=85){say('maomao','Pas fatiguée. Les carnets m’attendent.');return}
   sleeping=true;render();fx('💤',6);
   setTimeout(()=>{sleeping=false;gain({ene:55,sat:-6,cur:-3,lien:1});say('maomao','…Bien dormi. Où sont mes notes ?');after()},4200);
 }
@@ -269,7 +456,7 @@ function heal(){
   S.remedy--;S.sick=null;S.zeroH=0;gain({lien:3,cur:10});closeModal();say('maomao','…Ça va mieux. Je reconnais cette recette.');setMood('happy',3000);fx('✨',6);after();
 }
 /* --- Tap sur les personnages --- */
-function tapM(){say('maomao',pick(ML[mood()]||ML.neutral));if(!S.dead&&!sleeping)fx('❤',2)}
+function tapM(){if(trySecret())return;say('maomao',pick(ML[mood()]||ML.neutral));if(!S.dead&&!sleeping)fx('❤',2)}
 function tapJ(){
   if(S.dead)return;
   if(S.lien<30){say('','Une ombre se tient derrière la porte… Continue de prendre soin de Maomao.');return}
@@ -321,14 +508,24 @@ function showShop(){
 function buySeed(k){const p=SEEDS[k].p;if(S.tokens<p)return;S.tokens-=p;add(S.seeds,k);save();render();showShop()}
 function buyPlot(){const pc=(S.plots.length-3)*30;if(S.tokens<pc||S.plots.length>=6)return;S.tokens-=pc;S.plots.push({});save();render();showShop()}
 function buyRemedy(){if(S.tokens<45)return;S.tokens-=45;S.remedy++;save();render();showShop()}
-/* --- Tenues --- */
+/* --- Tenues & décors --- */
+const limOpen=o=>!o.until||now()<=o.until;
+const dateFR=t=>new Date(t).toLocaleDateString('fr-FR');
 function showWardrobe(){
   const rows=Object.keys(OUT).map(k=>{const o=OUT[k],own=S.owned.includes(k),cur=S.outfit===k;
-    return `<div class="row ${cur?'cur':''}"><div class="pv">${maomaoSVG('happy',k,false)}</div><div class="t">${o.n}<small>${cur?'Portée actuellement':own?'Dans ton armoire':'🪙 '+o.p}</small></div>${cur?'':own?`<button class="btn gold" data-a="wear" data-arg="${k}">Porter</button>`:`<button class="btn" data-a="buyOut" data-arg="${k}" ${S.tokens>=o.p?'':'disabled'}>Acheter</button>`}</div>`}).join('');
-  openModal('Garde-robe de Maomao',`<p class="hint">Les tenues achetées sont à toi pour toujours, même après une mort.</p>`+rows,showWardrobe);
+    if(!own&&!limOpen(o))return'';
+    const lim=o.until?`<br>🎄 Édition limitée · jusqu’au ${dateFR(o.until)}`:'';
+    return `<div class="row ${cur?'cur':''}"><div class="pv">${maomaoSVG('happy',k,false)}</div><div class="t">${o.n}<small>${cur?'Portée actuellement':own?'Dans ton armoire':'🪙 '+o.p}${lim}</small></div>${cur?'':own?`<button class="btn gold" data-a="wear" data-arg="${k}">Porter</button>`:`<button class="btn" data-a="buyOut" data-arg="${k}" ${S.tokens>=o.p?'':'disabled'}>Acheter</button>`}</div>`}).join('');
+  const bgs=Object.keys(BGINFO).map(k=>{const o=BGINFO[k],own=S.bgs.includes(k),cur=S.bg===k;
+    if(!own&&!limOpen(o))return'';
+    const lim=o.until?`<br>🎄 Édition limitée · jusqu’au ${dateFR(o.until)}`:'';
+    return `<div class="row ${cur?'cur':''}"><div class="bgv"><svg viewBox="0 0 360 320" preserveAspectRatio="xMidYMid slice">${BGS[k]}</svg></div><div class="t">${o.n}<small>${cur?'Décor actuel':own?'Dans ton armoire':'🪙 '+o.p}${lim}</small></div>${cur?'':own?`<button class="btn gold" data-a="useBg" data-arg="${k}">Choisir</button>`:`<button class="btn" data-a="buyBg" data-arg="${k}" ${S.tokens>=o.p?'':'disabled'}>Acheter</button>`}</div>`}).join('');
+  openModal('Tenues & décors',`<p class="hint">Les achats sont à toi pour toujours, même après une mort.</p><h3>👘 Tenues</h3>`+rows+`<h3>🏯 Décors</h3>`+bgs,showWardrobe);
 }
-function buyOut(k){const o=OUT[k];if(S.owned.includes(k)||S.tokens<o.p)return;S.tokens-=o.p;S.owned.push(k);S.outfit=k;save();render();showWardrobe();say('maomao','…Elle est jolie. Je ne l’admettrai pas deux fois.')}
+function buyOut(k){const o=OUT[k];if(S.owned.includes(k)||S.tokens<o.p||!limOpen(o))return;S.tokens-=o.p;S.owned.push(k);S.outfit=k;save();render();showWardrobe();say('maomao','…Elle est jolie. Je ne l’admettrai pas deux fois.')}
 function wear(k){if(S.owned.includes(k)){S.outfit=k;save();render();showWardrobe()}}
+function buyBg(k){const o=BGINFO[k];if(!o||S.bgs.includes(k)||S.tokens<o.p||!limOpen(o))return;S.tokens-=o.p;S.bgs.push(k);S.bg=k;save();render();showWardrobe();say('maomao','…Ce décor est acceptable. Je ne le dirai pas deux fois.')}
+function useBg(k){if(S.bgs.includes(k)){S.bg=k;save();render();showWardrobe()}}
 
 /* --- Jouer / mini-jeux --- */
 function showPlay(){
@@ -426,7 +623,7 @@ function showHelp(){
 }
 function saveCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
 function showSettings(){
-  openModal('Réglages',`<button class="btn big" data-a="help" style="margin-bottom:8px">📖 Règles du jeu</button>
+  openModal('Réglages',`<button class="btn big" data-a="help" style="margin-bottom:8px">📖 Règles du jeu</button>${S.page?'<button class="btn big" data-a="page" style="margin-bottom:8px">📜 Page arrachée</button>':''}${DEBUG?'<button class="btn big" data-a="dbg" style="margin-bottom:8px">🔧 Test : lien au niveau secret</button>':''}
 <h3>Sauvegarde</h3><p class="hint">La partie est enregistrée dans ce navigateur. Utilise toujours le même navigateur pour scanner le tag. Pour changer de téléphone, copie ce code :</p>
 <textarea id="code" readonly>${saveCode()}</textarea><button class="btn" data-a="copy">Copier</button>
 <p class="hint" style="margin-top:10px">Importer un code :</p><textarea id="imp" placeholder="Colle ton code ici"></textarea><button class="btn" data-a="imp">Importer</button>
@@ -438,7 +635,7 @@ function tt(h){const d=+h*HOUR;['last','born','jGift','lastEvent'].forEach(k=>{S
 /* ---------- ACTIONS DES BOUTONS ---------- */
 const H={
   openFeed:showFeed,wash,sleep,openPlay:showPlay,garden:showGarden,kitchen:showKitchen,shop:showShop,wardrobe:showWardrobe,heal,
-  settings:showSettings,help:showHelp,tapM,tapJ,feed,plant,sow,water,harvest,cook,buySeed,buyPlot,buyRemedy,buyOut,wear,
+  settings:showSettings,help:showHelp,tapM,tapJ,tapI,page:showPage,buyBg,useBg,dbg(){S.lien=Math.max(S.lien,SECRET_LIEN);save();closeModal();render()},feed,plant,sow,water,harvest,cook,buySeed,buyPlot,buyRemedy,buyOut,wear,
   startMem,startCatch,startQuiz,flip,ans,evc,tt,rebirth,memorial,closeM:closeModal,
   copy(){const c=$('#code');c.select();try{navigator.clipboard.writeText(c.value);toast('Code copié !')}catch(e){document.execCommand('copy');toast('Code copié !')}},
   imp(){try{const j=JSON.parse(decodeURIComponent(escape(atob($('#imp').value.trim()))));if(!j||j.v!==1)throw 0;S=Object.assign(fresh(),j);save();closeModal();render();toast('Sauvegarde importée !')}catch(e){toast('Code invalide')}},
@@ -446,8 +643,35 @@ const H={
 };
 document.addEventListener('click',e=>{
   const t=e.target;if(t.id==='modal'||t.id==='mclose'){closeModal();return}
-  const b=t.closest('[data-a]');if(!b||b.disabled)return;const f=H[b.dataset.a];if(f)f(b.dataset.arg,b.dataset.b);
+  const b=t.closest('[data-a]');if(!b||b.disabled)return;if(RESET_ACT.includes(b.dataset.a))seqReset();const f=H[b.dataset.a];if(f)f(b.dataset.arg,b.dataset.b);
 });
+
+/* =====================================================================
+   ⚠️ TEMP_ISIS — BOUTON TEMPORAIRE POUR VOIR ISIS — À SUPPRIMER
+   Supprime tout ce bloc (de cette ligne jusqu'à « FIN TEMP_ISIS »).
+   Il ne débloque rien : c'est un simple aperçu, rien n'est sauvegardé.
+   ===================================================================== */
+var TEMP_ISIS={on:false,pose:'sit'};
+(function(){
+  const b=document.createElement('button');
+  b.type='button';b.textContent='🐾 TEST Isis';
+  b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;background:#e08a2e;color:#1a0f12;font-weight:700;border:2px dashed #fff;border-radius:99px;padding:8px 12px;font-size:.8rem';
+  const modes=[
+    {on:false,pose:'sit',t:'🐾 TEST Isis'},
+    {on:true,pose:'sit',t:'🐾 Isis assise (suivant ▸)'},
+    {on:true,pose:'sleep',t:'🐾 Isis endormie (suivant ▸)'}
+  ];
+  let i=0;
+  b.addEventListener('click',function(e){
+    e.stopPropagation();
+    i=(i+1)%modes.length;
+    TEMP_ISIS.on=modes[i].on;TEMP_ISIS.pose=modes[i].pose;
+    b.textContent=modes[i].t;
+    render();
+  });
+  document.body.appendChild(b);
+})();
+/* ===== FIN TEMP_ISIS ===== */
 
 /* ---------- DÉMARRAGE ---------- */
 function tick(){advance();if(isOpen())refreshView();else maybeEvent();save();render()}
